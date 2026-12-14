@@ -189,7 +189,11 @@ def encode_Y(raw_Y, output_spec, seq_len = 512):
         # n_targets > 1: each element of raw_Y is an array; stack into 2-D.
         # n_targets == 1: raw_Y contains scalars; keep as 1-D for backward compatibility.
         if output_spec.n_targets > 1:
-            return np.stack(raw_Y.values).astype(float), np.ones(len(raw_Y))
+            Y = np.stack(raw_Y.values).astype(float)
+            if Y.shape != (len(raw_Y), output_spec.n_targets):
+                raise ValueError('Expected target arrays with shape (%d, %d), got %s' %
+                        (len(raw_Y), output_spec.n_targets, Y.shape))
+            return Y, np.ones(len(raw_Y))
         return raw_Y.values.astype(float), np.ones(len(raw_Y))
     else:
         raise ValueError('Unexpected output type: %s' % output_spec.output_type)
@@ -217,6 +221,9 @@ def encode_seq_numeric_Y(seqs_of_values, seq_len, n_targets):
 
     for i, values in enumerate(seqs_of_values):
         values = np.array(values, dtype = float)  # shape: (n_positions, n_targets)
+        if values.ndim != 2 or values.shape[1] != n_targets:
+            raise ValueError('Expected sequence target arrays with shape (n_positions, %d), got %s' %
+                    (n_targets, values.shape))
         n_pos = len(values)
         # +1 to account for the <START> token at the beginning
         Y[i, 1:n_pos + 1, :] = values
